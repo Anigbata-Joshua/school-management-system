@@ -1,5 +1,9 @@
 import { Router } from 'express';
+import { academicsRouters } from '../modules/academics/academics.routes.js';
 import authRoutes from '../modules/auth/auth.routes.js';
+import parentRoutes from '../modules/parents/parents.routes.js';
+import studentRoutes from '../modules/students/students.routes.js';
+import teacherRoutes from '../modules/teachers/teachers.routes.js';
 import userRoutes from '../modules/users/users.routes.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
@@ -14,5 +18,15 @@ router.get('/', (_req, res) => {
 
 router.use('/auth', authRoutes);
 router.use('/users', userRoutes);
+router.use('/sessions', academicsRouters.sessions);
+router.use('/terms', academicsRouters.terms);
+router.use('/classes', academicsRouters.classes);
+router.use('/subjects', academicsRouters.subjects);
+router.use('/subject-assignments', academicsRouters.subjectAssignments);
+router.use('/enrollments', academicsRouters.enrollments);
+router.use('/grade-scale', academicsRouters.gradeScale);
+router.use('/teachers', teacherRoutes);
+router.use('/parents', parentRoutes);
+router.use('/students', studentRoutes);
 
 export default router;
