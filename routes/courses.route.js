@@ -1,4 +1,4 @@
-import {createCourse, getAllCourses, } from "../controllers/course.controller.js";
+import {createCourse, getAllCourses, } from "../controllers/courses.controller.js";
 import express from "express";
 
 const router = express.Router();

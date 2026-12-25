@@ -1,4 +1,5 @@
 import express from "express";
+import { connectDB } from "./config/school.database.js";
 import dotenv from "dotenv";
 import studentRoutes from "./routes/student.route.js";
 import teacherRoutes from "./routes/teachers.route.js";
@@ -16,6 +17,8 @@ app.use("/api/teachers", teacherRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/attendence", attendenceRoutes);
 
+
+await connectDB();
 
 app.listen(PORT, () => {
   console.log(`Server is running on port http://localhost:${PORT}`);

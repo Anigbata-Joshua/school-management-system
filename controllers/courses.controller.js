@@ -1,4 +1,4 @@
-import { Course } from "../models/course.model.js";
+import { Course } from "../models/courses.model.js";
 
 // 1. Create/Register a New Course
 export const createCourse = async (req, res) => {

@@ -1,4 +1,4 @@
-import { Attendance } from "../models/attendance.model.js";
+import { Attendance } from "../models/attendence.model.js";
 
 //Create a New Attendance Record
 export const createAttendance = async (req, res) => {
@@ -11,8 +11,8 @@ export const createAttendance = async (req, res) => {
         } = req.body;
 
         const attendance = new Attendance({
-            studentId,
-            courseId,
+            student: studentId,
+            course: courseId,
             date,
             status
         });

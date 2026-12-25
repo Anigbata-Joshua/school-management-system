@@ -4,7 +4,7 @@ import bcrypt from 'bcrypt';
 export const regTeacher = async (req, res) => {
     try {
         const {
-            fullname,
+            fullName,
             email,
             gender,
             phone_number,
@@ -16,7 +16,7 @@ export const regTeacher = async (req, res) => {
 
         if (existingTeacher) {
             return res.status(400).json({
-                message: 'Student already exist'
+                message: 'Teacher already exists'
             });
         };
 
@@ -24,7 +24,7 @@ export const regTeacher = async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, salt);
 
         const newTeacher = new Teacher({
-            fullname,
+            fullName,
             email,
             gender,
             phone_number,
@@ -42,7 +42,7 @@ export const regTeacher = async (req, res) => {
 
     } catch (error) {
         res.status(500).json({
-            message: "Error creating student", error: error.message
+            message: "Error creating teacher", error: error.message
         });
     };
 };
@@ -64,6 +64,6 @@ export const getAllTeachers = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({ message: "Error fetching students", error: error.message });
+        res.status(500).json({ message: "Error fetching teachers", error: error.message });
     }
 };

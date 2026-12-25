@@ -9,6 +9,7 @@ export const regStudent = async (req, res) => {
             email,
             gender,
             dob,
+            phone,
             password,
         } = req.body;
 
@@ -50,6 +51,7 @@ export const regStudent = async (req, res) => {
             email,
             gender,
             dob,
+            phone,
             password: hashedPassword, // Store the secure hashed password
         });
 
