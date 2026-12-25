@@ -1,0 +1,12 @@
+// School Management System — Prisma Schema (MySQL 8+ / InnoDB)
+// Domain models are added starting in Phase 2 (Auth & RBAC).
+// Using `prisma-client-js` because this project runs plain Node.js ESM without a TS build step.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
