@@ -1,5 +1,4 @@
 // School Management System — Prisma Schema (MySQL 8+ / InnoDB)
-// Domain models are added starting in Phase 2 (Auth & RBAC).
 // Using `prisma-client-js` because this project runs plain Node.js ESM without a TS build step.
 
 generator client {
@@ -9,4 +8,51 @@ generator client {
 
 datasource db {
   provider = "mysql"
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  BURSAR
+  PARENT
+  STUDENT
+}
+
+model User {
+  id                String         @id @default(uuid())
+  loginId           String         @unique @db.VarChar(191)
+  email             String?        @unique @db.VarChar(191)
+  passwordHash      String         @db.VarChar(255)
+  role              Role
+  isActive          Boolean        @default(true)
+  passwordChangedAt DateTime?      @db.DateTime(3)
+  lastLoginAt       DateTime?      @db.DateTime(3)
+  createdAt         DateTime       @default(now()) @db.DateTime(3)
+  updatedAt         DateTime       @updatedAt @db.DateTime(3)
+
+  refreshTokens RefreshToken[]
+
+  @@index([role, isActive])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique @db.VarChar(64)
+  expiresAt DateTime  @db.DateTime(3)
+  revokedAt DateTime? @db.DateTime(3)
+  createdAt DateTime  @default(now()) @db.DateTime(3)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model SequenceCounter {
+  key String @id @db.VarChar(100)
+  seq BigInt @default(0)
+
+  @@map("sequence_counters")
 }
