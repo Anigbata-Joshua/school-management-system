@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import authRoutes from '../modules/auth/auth.routes.js';
+import userRoutes from '../modules/users/users.routes.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
 const router = Router();
@@ -10,10 +12,7 @@ router.get('/', (_req, res) => {
   });
 });
 
-// Phase 2+: mount module routers here
-// router.use('/auth', authRoutes);
-// router.use('/users', userRoutes);
-// router.use('/students', studentRoutes);
-// ...
+router.use('/auth', authRoutes);
+router.use('/users', userRoutes);
 
 export default router;
