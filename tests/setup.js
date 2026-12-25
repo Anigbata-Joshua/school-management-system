@@ -1,0 +1,12 @@
+process.env.NODE_ENV = 'test';
+process.env.PORT = '5001';
+process.env.LOG_LEVEL = 'silent';
+process.env.DATABASE_URL = 'mysql://testuser:testpass@localhost:3306/school_management_test';
+process.env.CORS_ORIGINS = 'http://localhost:3000,http://localhost:5173';
+process.env.JWT_ACCESS_SECRET = 'test-access-secret-at-least-32-characters-long';
+process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-at-least-32-characters-long';
+process.env.JWT_ACCESS_TTL = '15m';
+process.env.JWT_REFRESH_TTL = '7d';
+process.env.PAYSTACK_SECRET_KEY = 'sk_test_placeholder';
+process.env.PAYSTACK_WEBHOOK_SECRET = 'whsec_test_secret';
+process.env.PAYSTACK_BASE_URL = 'https://api.paystack.co';
