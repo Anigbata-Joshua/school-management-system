@@ -11,3 +11,5 @@ build/
 coverage/
 src/generated/
 .DS_Store
+docs/BACKEND_ARCHITECTURE_PLAN.md
+docs/PHASE_BY_PHASE_ROADMAP.md
