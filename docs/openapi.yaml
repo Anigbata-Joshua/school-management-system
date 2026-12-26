@@ -1,0 +1,267 @@
+openapi: 3.1.0
+info:
+  title: School Management System API
+  version: 1.0.0
+  description: >
+    Nigerian secondary school backend (JSS/SS, 3 terms, general/science/art streams,
+    NGN whole-kobo Paystack billing) built with Node.js (ESM), Express 5, MySQL 8+ (InnoDB),
+    Prisma 7, Zod, and JWT.
+servers:
+  - url: /
+    description: Current server
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    SuccessEnvelope:
+      type: object
+      properties:
+        success: { type: boolean, const: true }
+        message: { type: string }
+        data: {}
+    ErrorEnvelope:
+      type: object
+      properties:
+        success: { type: boolean, const: false }
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+        requestId: { type: [string, 'null'] }
+    PaginationMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+        totalPages: { type: integer }
+        hasNextPage: { type: boolean }
+        hasPrevPage: { type: boolean }
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      summary: Health check including MySQL ping
+      security: []
+      responses:
+        '200': { description: Healthy }
+        '503': { description: Database unavailable }
+
+  /webhooks/paystack:
+    post:
+      summary: Paystack signed webhook endpoint (raw JSON body)
+      security: []
+      parameters:
+        - in: header
+          name: Paystack-Signature
+          required: true
+          schema: { type: string }
+          description: "Format: t=<unix>,v1=whk_<id>:<hmac_sha256> (300s timestamp tolerance)"
+      responses:
+        '200': { description: Accepted (duplicate deliveries return duplicate=true) }
+        '401': { description: Invalid or stale signature }
+
+  /api/v1/auth/login:
+    post:
+      summary: Log in with admissionNumber (students) or email (staff/parents)
+      security: []
+      responses:
+        '200': { description: Returns user, accessToken, and refreshToken }
+        '401': { description: Invalid credentials }
+        '403': { description: Account deactivated }
+        '429': { description: Rate limited }
+  /api/v1/auth/refresh:
+    post:
+      summary: Rotate hashed refresh token
+      security: []
+      responses:
+        '200': { description: New accessToken and refreshToken }
+        '401': { description: Invalid, revoked, or expired refresh token }
+  /api/v1/auth/logout:
+    post:
+      summary: Revoke current refresh token
+      security: []
+      responses:
+        '200': { description: Logged out }
+  /api/v1/auth/change-password:
+    patch:
+      summary: Change password and invalidate all existing tokens
+      responses:
+        '200': { description: Password updated }
+  /api/v1/auth/me:
+    get:
+      summary: Get authenticated user profile (no passwordHash)
+      responses:
+        '200': { description: Current user profile }
+
+  /api/v1/users/{id}/status:
+    patch:
+      summary: Admin activate/deactivate a user account
+      responses:
+        '200': { description: Account status updated }
+        '403': { description: Admin only }
+
+  /api/v1/sessions:
+    get: { summary: List academic sessions, responses: { '200': { description: Paginated list } } }
+    post: { summary: Admin create session, responses: { '201': { description: Created } } }
+  /api/v1/sessions/{id}:
+    get: { summary: Get session by ID, responses: { '200': { description: Session } } }
+    patch: { summary: Admin update session, responses: { '200': { description: Updated } } }
+  /api/v1/sessions/{id}/activate:
+    patch: { summary: Admin mark session as current, responses: { '200': { description: Activated } } }
+
+  /api/v1/terms:
+    get: { summary: List terms, responses: { '200': { description: Paginated list } } }
+    post: { summary: Admin create term, responses: { '201': { description: Created } } }
+  /api/v1/terms/{id}:
+    get: { summary: Get term by ID, responses: { '200': { description: Term } } }
+    patch: { summary: Admin update term, responses: { '200': { description: Updated } } }
+  /api/v1/terms/{id}/activate:
+    patch: { summary: Admin mark term as current, responses: { '200': { description: Activated } } }
+  /api/v1/terms/{termId}/publish:
+    post:
+      summary: Admin publish term and freeze report card snapshots (including cumulative Term 3)
+      responses:
+        '200': { description: Term published }
+        '409': { description: Already published }
+
+  /api/v1/classes:
+    get: { summary: List classrooms (staff), responses: { '200': { description: Paginated list } } }
+    post: { summary: Admin create classroom, responses: { '201': { description: Created } } }
+  /api/v1/classes/{id}:
+    get: { summary: Get classroom (staff), responses: { '200': { description: ClassRoom } } }
+    patch: { summary: Admin update classroom, responses: { '200': { description: Updated } } }
+
+  /api/v1/subjects:
+    get: { summary: List subjects (staff), responses: { '200': { description: Paginated list } } }
+    post: { summary: Admin create subject, responses: { '201': { description: Created } } }
+  /api/v1/subjects/{id}:
+    get: { summary: Get subject (staff), responses: { '200': { description: Subject } } }
+    patch: { summary: Admin update subject, responses: { '200': { description: Updated } } }
+
+  /api/v1/subject-assignments:
+    get: { summary: List subject assignments (staff), responses: { '200': { description: Paginated list } } }
+    post: { summary: Admin assign subject/teacher to class & term, responses: { '201': { description: Created } } }
+  /api/v1/subject-assignments/{id}:
+    patch: { summary: Admin reassign teacher, responses: { '200': { description: Updated } } }
+
+  /api/v1/enrollments:
+    get: { summary: List enrollments (staff), responses: { '200': { description: Paginated list } } }
+    post: { summary: Admin enroll student in term, responses: { '201': { description: Created }, '409': { description: Already enrolled } } }
+  /api/v1/enrollments/bulk:
+    post: { summary: Admin bulk-enroll students into class & term, responses: { '201': { description: Bulk result } } }
+  /api/v1/enrollments/{id}:
+    patch: { summary: Admin update enrollment status/class, responses: { '200': { description: Updated } } }
+  /api/v1/enrollments/{id}/promote:
+    patch: { summary: Admin record promotion decision & audit log, responses: { '200': { description: Updated } } }
+
+  /api/v1/grade-scale:
+    get: { summary: Get active grade scale, responses: { '200': { description: Grade scale bands } } }
+    put: { summary: Admin replace grade scale (contiguous 0-100), responses: { '200': { description: Replaced } } }
+
+  /api/v1/teachers:
+    get: { summary: Admin list teachers, responses: { '200': { description: Paginated list } } }
+    post: { summary: Admin create teacher & user account, responses: { '201': { description: Created } } }
+  /api/v1/teachers/{id}:
+    get: { summary: Admin get teacher, responses: { '200': { description: Teacher } } }
+    patch: { summary: Admin update teacher, responses: { '200': { description: Updated } } }
+  /api/v1/teachers/{id}/status:
+    patch: { summary: Admin activate/deactivate teacher, responses: { '200': { description: Updated } } }
+
+  /api/v1/parents:
+    get: { summary: Admin list parents, responses: { '200': { description: Paginated list } } }
+    post: { summary: Admin create parent & user account, responses: { '201': { description: Created } } }
+  /api/v1/parents/{id}:
+    get: { summary: Admin get parent with linked children, responses: { '200': { description: Parent } } }
+    patch: { summary: Admin update parent, responses: { '200': { description: Updated } } }
+  /api/v1/parents/{id}/status:
+    patch: { summary: Admin activate/deactivate parent, responses: { '200': { description: Updated } } }
+
+  /api/v1/students:
+    get: { summary: Staff list students, responses: { '200': { description: Paginated list } } }
+    post: { summary: Admin create student (auto-generates admissionNumber), responses: { '201': { description: Created } } }
+  /api/v1/students/{id}:
+    get: { summary: Scoped read (admin/staff/self/linked parent), responses: { '200': { description: Student } } }
+    patch: { summary: Admin update student, responses: { '200': { description: Updated } } }
+  /api/v1/students/{id}/status:
+    patch: { summary: Admin activate/deactivate student, responses: { '200': { description: Updated } } }
+  /api/v1/students/{id}/parents:
+    post: { summary: Admin link parent to student, responses: { '201': { description: Linked } } }
+  /api/v1/students/{id}/parents/{parentId}:
+    delete: { summary: Admin unlink parent from student, responses: { '200': { description: Unlinked } } }
+
+  /api/v1/attendance/bulk:
+    post:
+      summary: ClassTeacher or Admin bulk upsert attendance for one YYYY-MM-DD date
+      responses:
+        '200': { description: Attendance recorded }
+        '403': { description: Not class teacher or admin }
+  /api/v1/attendance/class/{classRoomId}:
+    get: { summary: ClassTeacher or Admin read class attendance, responses: { '200': { description: Records & totals } } }
+  /api/v1/attendance/student/{studentId}:
+    get: { summary: Scoped student attendance read with term totals, responses: { '200': { description: Records & totals } } }
+
+  /api/v1/scores/bulk:
+    post:
+      summary: Assigned subject teacher or Admin bulk upsert CA/exam scores
+      responses:
+        '200': { description: Scores saved }
+        '409': { description: Term results already published }
+  /api/v1/scores/assignment/{assignmentId}:
+    get: { summary: Assigned subject teacher or Admin read scores (hidden from students/parents), responses: { '200': { description: Assignment scores } } }
+
+  /api/v1/report-cards/{studentId}/{termId}:
+    get:
+      summary: Scoped read of frozen report card (blocked until published for students/parents)
+      responses:
+        '200': { description: Report card snapshot }
+        '403': { description: Unpublished or forbidden }
+  /api/v1/report-cards/{id}/amend:
+    patch:
+      summary: Admin post-publish amendment with mandatory reason & AuditLog
+      responses:
+        '200': { description: Amended report card }
+
+  /api/v1/audit-logs:
+    get:
+      summary: Admin paginated/filterable audit log history
+      responses:
+        '200': { description: Paginated audit logs }
+
+  /api/v1/fee-items:
+    get: { summary: Bursar/Admin list fee items, responses: { '200': { description: Paginated list } } }
+    post: { summary: Bursar/Admin create fee item, responses: { '201': { description: Created } } }
+  /api/v1/fee-items/{id}:
+    patch: { summary: Bursar/Admin update fee item, responses: { '200': { description: Updated } } }
+    delete: { summary: Bursar/Admin delete fee item, responses: { '200': { description: Deleted } } }
+
+  /api/v1/invoices/issue-bulk:
+    post: { summary: Bursar/Admin issue stream-aware term invoices, responses: { '201': { description: Issued } } }
+  /api/v1/invoices:
+    get: { summary: List invoices (Bursar/Admin or Parent linked children), responses: { '200': { description: Paginated list } } }
+  /api/v1/invoices/{id}:
+    get: { summary: Get invoice details with dynamic isOverdue, responses: { '200': { description: Invoice } } }
+  /api/v1/invoices/{id}/pay:
+    post: { summary: Parent initialize Paystack checkout (NGN whole kobo), responses: { '201': { description: Checkout URL & reference } } }
+  /api/v1/invoices/{id}/manual-payments:
+    post: { summary: Bursar/Admin record cash or bank transfer payment, responses: { '201': { description: Settled } } }
+
+  /api/v1/payments/{id}/refund:
+    post: { summary: Bursar/Admin create immutable refund/dispute adjustment row, responses: { '201': { description: Adjustment recorded } } }
+  /api/v1/payments/{reference}/verify:
+    post: { summary: Parent verify Paystack payment status, responses: { '200': { description: Verification result } } }
+  /api/v1/payments/{reference}/stream:
+    get: { summary: Parent real-time SSE stream for payment settlement, responses: { '200': { description: text/event-stream } } }
+  /api/v1/payments/{reference}/receipt:
+    get: { summary: Get receipt for succeeded payment, responses: { '200': { description: Receipt } } }
+
+  /api/v1/reports/debtors:
+    get: { summary: Bursar/Admin debtors report (kobo-exact), responses: { '200': { description: Debtors summary } } }
+  /api/v1/reports/collections:
+    get: { summary: Bursar/Admin collections report (kobo-exact), responses: { '200': { description: Collections summary } } }
