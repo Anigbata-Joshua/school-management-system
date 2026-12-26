@@ -87,8 +87,11 @@ model User {
   teacher            Teacher?
   parent             Parent?
   student            Student?
-  recordedAttendance Attendance[]   @relation("AttendanceRecordedBy")
-  updatedScores      Score[]        @relation("ScoreUpdatedBy")
+  recordedAttendance   Attendance[] @relation("AttendanceRecordedBy")
+  updatedScores        Score[]      @relation("ScoreUpdatedBy")
+  publishedReportCards ReportCard[] @relation("ReportCardPublishedBy")
+  auditLogsAsActor     AuditLog[]   @relation("AuditActor")
+  auditLogsAsApprover  AuditLog[]   @relation("AuditApprover")
 
   @@index([role, isActive])
   @@map("users")
@@ -150,6 +153,7 @@ model Term {
 
   subjectAssignments SubjectAssignment[]
   enrollments        Enrollment[]
+  reportCards        ReportCard[]
 
   @@unique([sessionId, number])
   @@index([isCurrent])
@@ -201,6 +205,7 @@ model Student {
   enrollments Enrollment[]
   attendance  Attendance[]
   scores      Score[]
+  reportCards ReportCard[]
 
   @@index([lastName, firstName])
   @@map("students")
@@ -344,4 +349,75 @@ model Score {
   @@unique([studentId, assignmentId])
   @@index([assignmentId])
   @@map("scores")
+}
+
+model ReportCard {
+  id              String          @id @default(uuid())
+  studentId       String
+  student         Student         @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  termId          String
+  term            Term            @relation(fields: [termId], references: [id], onDelete: Restrict)
+  className       String          @db.VarChar(100)
+  term1Average    Float?
+  term2Average    Float?
+  term3Average    Float?
+  sessionAverage  Float?
+  daysPresent     Int             @default(0)
+  daysAbsent      Int             @default(0)
+  daysLate        Int             @default(0)
+  daysExcused     Int             @default(0)
+  teacherRemark   String?         @db.VarChar(500)
+  adminRemark     String?         @db.VarChar(500)
+  promotionStatus PromotionStatus @default(PENDING)
+  publishedAt     DateTime        @db.DateTime(3)
+  publishedById   String
+  publishedBy     User            @relation("ReportCardPublishedBy", fields: [publishedById], references: [id], onDelete: Restrict)
+  createdAt       DateTime        @default(now()) @db.DateTime(3)
+  updatedAt       DateTime        @updatedAt @db.DateTime(3)
+
+  items ReportCardItem[]
+
+  @@unique([studentId, termId])
+  @@index([termId])
+  @@map("report_cards")
+}
+
+model ReportCardItem {
+  id            String     @id @default(uuid())
+  reportCardId  String
+  reportCard    ReportCard @relation(fields: [reportCardId], references: [id], onDelete: Restrict)
+  subjectCode   String     @db.VarChar(32)
+  subjectName   String     @db.VarChar(120)
+  ca            Int
+  exam          Int
+  total         Int
+  grade         String     @db.VarChar(10)
+  remark        String     @db.VarChar(100)
+  term1Total    Int?
+  term2Total    Int?
+  term3Total    Int?
+  annualAverage Float?
+
+  @@unique([reportCardId, subjectCode])
+  @@map("report_card_items")
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  actorId      String
+  actor        User     @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+  action       String   @db.VarChar(100)
+  entityType   String   @db.VarChar(100)
+  entityId     String   @db.VarChar(191)
+  beforeJson   Json?
+  afterJson    Json?
+  reason       String?  @db.VarChar(500)
+  approvedById String?
+  approvedBy   User?    @relation("AuditApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now()) @db.DateTime(3)
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+  @@map("audit_logs")
 }
