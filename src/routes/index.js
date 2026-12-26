@@ -3,6 +3,7 @@ import { academicsRouters } from '../modules/academics/academics.routes.js';
 import attendanceRoutes from '../modules/attendance/attendance.routes.js';
 import auditRoutes from '../modules/audit/audit.routes.js';
 import authRoutes from '../modules/auth/auth.routes.js';
+import { feesRouters } from '../modules/fees/fees.routes.js';
 import parentRoutes from '../modules/parents/parents.routes.js';
 import { reportCardsRouters } from '../modules/reportCards/reportCards.routes.js';
 import scoreRoutes from '../modules/scores/scores.routes.js';
@@ -38,5 +39,9 @@ router.use('/attendance', attendanceRoutes);
 router.use('/scores', scoreRoutes);
 router.use('/report-cards', reportCardsRouters.reportCards);
 router.use('/audit-logs', auditRoutes);
+router.use('/fee-items', feesRouters.feeItems);
+router.use('/invoices', feesRouters.invoices);
+router.use('/payments', feesRouters.payments);
+router.use('/reports', feesRouters.reports);
 
 export default router;

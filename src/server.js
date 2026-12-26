@@ -2,9 +2,11 @@ import { app } from './app.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
+import { paymentReconciler } from './jobs/reconcilePayments.js';
 import { sseRegistry } from './utils/sseRegistry.js';
 
 let server = null;
+let stopReconciler = null;
 let isShuttingDown = false;
 
 async function shutdown(signal, exitCode = 0) {
@@ -20,6 +22,7 @@ async function shutdown(signal, exitCode = 0) {
   forceExitTimer.unref?.();
 
   try {
+    stopReconciler?.();
     sseRegistry.closeAll();
 
     if (server) {
@@ -46,7 +49,7 @@ async function bootstrap() {
     logger.info({ port: env.PORT, env: env.NODE_ENV }, 'School Management System API listening 🚀');
   });
 
-  // Phase 6: start background payment reconciliation job here
+  stopReconciler = paymentReconciler.start();
 }
 
 process.on('SIGTERM', () => shutdown('SIGTERM', 0));
