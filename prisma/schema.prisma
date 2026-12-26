@@ -64,6 +64,13 @@ enum PromotionStatus {
   GRADUATED
 }
 
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
 model User {
   id                String         @id @default(uuid())
   loginId           String         @unique @db.VarChar(191)
@@ -76,10 +83,12 @@ model User {
   createdAt         DateTime       @default(now()) @db.DateTime(3)
   updatedAt         DateTime       @updatedAt @db.DateTime(3)
 
-  refreshTokens RefreshToken[]
-  teacher       Teacher?
-  parent        Parent?
-  student       Student?
+  refreshTokens      RefreshToken[]
+  teacher            Teacher?
+  parent             Parent?
+  student            Student?
+  recordedAttendance Attendance[]   @relation("AttendanceRecordedBy")
+  updatedScores      Score[]        @relation("ScoreUpdatedBy")
 
   @@index([role, isActive])
   @@map("users")
@@ -190,6 +199,8 @@ model Student {
 
   parents     StudentParent[]
   enrollments Enrollment[]
+  attendance  Attendance[]
+  scores      Score[]
 
   @@index([lastName, firstName])
   @@map("students")
@@ -221,6 +232,7 @@ model ClassRoom {
 
   subjectAssignments SubjectAssignment[]
   enrollments        Enrollment[]
+  attendance         Attendance[]
 
   @@index([level, stream])
   @@index([classTeacherId])
@@ -254,6 +266,8 @@ model SubjectAssignment {
   term        Term      @relation(fields: [termId], references: [id], onDelete: Restrict)
   createdAt   DateTime  @default(now()) @db.DateTime(3)
   updatedAt   DateTime  @updatedAt @db.DateTime(3)
+
+  scores Score[]
 
   @@unique([classRoomId, subjectId, termId])
   @@index([teacherId, termId])
@@ -291,4 +305,43 @@ model GradeScale {
 
   @@index([minScore, maxScore])
   @@map("grade_scales")
+}
+
+model Attendance {
+  id           String           @id @default(uuid())
+  studentId    String
+  student      Student          @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  classRoomId  String
+  classRoom    ClassRoom        @relation(fields: [classRoomId], references: [id], onDelete: Restrict)
+  date         DateTime         @db.Date
+  status       AttendanceStatus
+  recordedById String
+  recordedBy   User             @relation("AttendanceRecordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
+  createdAt    DateTime         @default(now()) @db.DateTime(3)
+  updatedAt    DateTime         @updatedAt @db.DateTime(3)
+
+  @@unique([studentId, date])
+  @@index([classRoomId, date])
+  @@index([date])
+  @@map("attendance")
+}
+
+model Score {
+  id           String            @id @default(uuid())
+  studentId    String
+  student      Student           @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  assignmentId String
+  assignment   SubjectAssignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  ca           Int
+  exam         Int
+  total        Int
+  grade        String            @db.VarChar(10)
+  updatedById  String
+  updatedBy    User              @relation("ScoreUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+  createdAt    DateTime          @default(now()) @db.DateTime(3)
+  updatedAt    DateTime          @updatedAt @db.DateTime(3)
+
+  @@unique([studentId, assignmentId])
+  @@index([assignmentId])
+  @@map("scores")
 }
