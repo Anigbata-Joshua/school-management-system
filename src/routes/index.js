@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { academicsRouters } from '../modules/academics/academics.routes.js';
+import attendanceRoutes from '../modules/attendance/attendance.routes.js';
 import authRoutes from '../modules/auth/auth.routes.js';
 import parentRoutes from '../modules/parents/parents.routes.js';
+import scoreRoutes from '../modules/scores/scores.routes.js';
 import studentRoutes from '../modules/students/students.routes.js';
 import teacherRoutes from '../modules/teachers/teachers.routes.js';
 import userRoutes from '../modules/users/users.routes.js';
@@ -28,5 +30,7 @@ router.use('/grade-scale', academicsRouters.gradeScale);
 router.use('/teachers', teacherRoutes);
 router.use('/parents', parentRoutes);
 router.use('/students', studentRoutes);
+router.use('/attendance', attendanceRoutes);
+router.use('/scores', scoreRoutes);
 
 export default router;
