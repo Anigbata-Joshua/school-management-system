@@ -10,6 +10,7 @@ import { ForbiddenError } from './errors/httpErrors.js';
 import { notFound } from './middlewares/notFound.js';
 import { apiLimiter } from './middlewares/rateLimit.js';
 import { httpLogger, requestId } from './middlewares/requestId.js';
+import paystackWebhookRouter from './modules/webhooks/paystack.webhook.js';
 import apiRouter from './routes/index.js';
 
 function createCorsOptions() {
@@ -30,7 +31,11 @@ function createCorsOptions() {
   };
 }
 
-export function createApp({ pingDb = pingDB, webhookRouter = null, extraRoutes = null } = {}) {
+export function createApp({
+  pingDb = pingDB,
+  webhookRouter = paystackWebhookRouter,
+  extraRoutes = null,
+} = {}) {
   const app = express();
 
   app.disable('x-powered-by');

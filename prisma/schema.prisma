@@ -71,6 +71,41 @@ enum AttendanceStatus {
   EXCUSED
 }
 
+enum FeeStream {
+  ALL
+  SCIENCE
+  ART
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PARTIAL
+  PAID
+  VOIDED
+}
+
+enum PaymentMethod {
+  PAYSTACK
+  CASH
+  BANK_TRANSFER
+  REFUND
+  DISPUTE
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  ADJUSTED
+}
+
+enum WebhookStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+}
+
 model User {
   id                String         @id @default(uuid())
   loginId           String         @unique @db.VarChar(191)
@@ -92,6 +127,8 @@ model User {
   publishedReportCards ReportCard[] @relation("ReportCardPublishedBy")
   auditLogsAsActor     AuditLog[]   @relation("AuditActor")
   auditLogsAsApprover  AuditLog[]   @relation("AuditApprover")
+  issuedInvoices       Invoice[]    @relation("InvoiceIssuedBy")
+  recordedPayments     Payment[]    @relation("PaymentRecordedBy")
 
   @@index([role, isActive])
   @@map("users")
@@ -154,6 +191,8 @@ model Term {
   subjectAssignments SubjectAssignment[]
   enrollments        Enrollment[]
   reportCards        ReportCard[]
+  feeItems           FeeItem[]
+  invoices           Invoice[]
 
   @@unique([sessionId, number])
   @@index([isCurrent])
@@ -206,6 +245,7 @@ model Student {
   attendance  Attendance[]
   scores      Score[]
   reportCards ReportCard[]
+  invoices    Invoice[]
 
   @@index([lastName, firstName])
   @@map("students")
@@ -420,4 +460,100 @@ model AuditLog {
   @@index([actorId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+model FeeItem {
+  id         String    @id @default(uuid())
+  termId     String
+  term       Term      @relation(fields: [termId], references: [id], onDelete: Restrict)
+  level      Level
+  stream     FeeStream @default(ALL)
+  name       String    @db.VarChar(150)
+  amountKobo BigInt
+  createdAt  DateTime  @default(now()) @db.DateTime(3)
+  updatedAt  DateTime  @updatedAt @db.DateTime(3)
+
+  @@index([termId, level, stream])
+  @@map("fee_items")
+}
+
+model Invoice {
+  id               String        @id @default(uuid())
+  invoiceNumber    String        @unique @db.VarChar(64)
+  studentId        String
+  student          Student       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  termId           String
+  term             Term          @relation(fields: [termId], references: [id], onDelete: Restrict)
+  totalKobo        BigInt
+  paidKobo         BigInt        @default(0)
+  overpaidKobo     BigInt        @default(0)
+  status           InvoiceStatus @default(UNPAID)
+  flaggedForBursar Boolean       @default(false)
+  issuedById       String
+  issuedBy         User          @relation("InvoiceIssuedBy", fields: [issuedById], references: [id], onDelete: Restrict)
+  createdAt        DateTime      @default(now()) @db.DateTime(3)
+  updatedAt        DateTime      @updatedAt @db.DateTime(3)
+
+  items    InvoiceItem[]
+  payments Payment[]
+
+  @@unique([studentId, termId])
+  @@index([termId, status])
+  @@index([flaggedForBursar])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id         String  @id @default(uuid())
+  invoiceId  String
+  invoice    Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  name       String  @db.VarChar(150)
+  amountKobo BigInt
+
+  @@index([invoiceId])
+  @@map("invoice_items")
+}
+
+model Payment {
+  id                  String        @id @default(uuid())
+  invoiceId           String
+  invoice             Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  reference           String        @unique @db.VarChar(100)
+  receiptNumber       String?       @unique @db.VarChar(64)
+  method              PaymentMethod
+  channel             String?       @db.VarChar(50)
+  requestedAmountKobo BigInt
+  feeKobo             BigInt        @default(0)
+  grossAmountKobo     BigInt        @default(0)
+  currency            String        @default("NGN") @db.VarChar(10)
+  status              PaymentStatus @default(PENDING)
+  paidAt              DateTime?     @db.DateTime(3)
+  recordedById        String?
+  recordedBy          User?         @relation("PaymentRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
+  proofReference      String?       @unique @db.VarChar(120)
+  notes               String?       @db.VarChar(500)
+  createdAt           DateTime      @default(now()) @db.DateTime(3)
+  updatedAt           DateTime      @updatedAt @db.DateTime(3)
+
+  @@index([invoiceId, status])
+  @@index([status, method, createdAt])
+  @@map("payments")
+}
+
+model WebhookEvent {
+  id          Int           @id @default(autoincrement())
+  dedupeKey   String        @unique @db.VarChar(191)
+  eventType   String        @db.VarChar(100)
+  reference   String?       @db.VarChar(100)
+  payloadJson Json
+  status      WebhookStatus @default(RECEIVED)
+  attempts    Int           @default(0)
+  lastError   String?       @db.Text
+  processedAt DateTime?     @db.DateTime(3)
+  createdAt   DateTime      @default(now()) @db.DateTime(3)
+  updatedAt   DateTime      @updatedAt @db.DateTime(3)
+
+  @@index([status, createdAt])
+  @@index([reference])
+  @@map("webhook_events")
 }
